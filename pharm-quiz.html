@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PHARM 126 — Quiz</title>
+<style>
+  :root {
+    --bg: #0b0d12;
+    --card: #12151d;
+    --panel: #171b25;
+    --panel-2: #131823;
+    --text: #eef1f7;
+    --muted: #98a2b3;
+    --border: #263042;
+    --accent: #7aa2ff;
+    --accent-text: #06122e;
+    --good: #3fce8a;
+    --bad: #ff6b6b;
+    --good-bg: rgba(63, 206, 138, .12);
+    --bad-bg: rgba(255, 107, 107, .12);
+    --num-bg: #1c2433;
+    --shadow: 0 10px 30px rgba(0, 0, 0, .25);
+  }
+  @media (prefers-color-scheme: light) {
+    :root {
+      --bg: #f5f7fb;
+      --card: #ffffff;
+      --panel: #f7f9fd;
+      --panel-2: #eef3fc;
+      --text: #19202c;
+      --muted: #5f6b7e;
+      --border: #dbe2ef;
+      --accent: #315efb;
+      --accent-text: #ffffff;
+      --good: #167a4a;
+      --bad: #c93333;
+      --good-bg: #e8f8ef;
+      --bad-bg: #fdecec;
+      --num-bg: #eef2fa;
+      --shadow: 0 10px 30px rgba(25, 32, 44, .08);
+    }
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { color-scheme: dark light; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--text);
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    line-height: 1.5;
+  }
+  .wrap {
+    max-width: 780px;
+    margin: 0 auto;
+    padding: 32px 18px 56px;
+  }
+  .kicker {
+    margin: 0 0 8px;
+    color: var(--accent);
+    font-size: .75rem;
+    font-weight: 700;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+  }
+  h1 {
+    margin: 0;
+    font-size: clamp(1.9rem, 4vw, 2.6rem);
+    letter-spacing: -0.025em;
+    line-height: 1.1;
+  }
+  .sub {
+    margin: 12px 0 22px;
+    color: var(--muted);
+    font-size: .97rem;
+  }
+  .quiz-picker {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .quiz-picker label {
+    color: var(--muted);
+    font-size: .85rem;
+    font-weight: 600;
+  }
+  .quiz-picker select {
+    max-width: 100%;
+    padding: 9px 12px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--card);
+    color: var(--text);
+    font: inherit;
+    font-size: .92rem;
+  }
+  .quiz-picker select:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .status { margin-bottom: 16px; }
+  .pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .pill {
+    padding: 6px 11px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--card);
+    color: var(--muted);
+    font-size: .84rem;
+  }
+  .pill strong { color: var(--text); }
+  .bar {
+    height: 6px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: var(--border);
+  }
+  #barFill {
+    width: 0;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--accent);
+    transition: width .25s ease;
+  }
+  .question {
+    margin-bottom: 16px;
+    padding: 22px;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: var(--card);
+    box-shadow: var(--shadow);
+  }
+  .qnum {
+    color: var(--muted);
+    font-size: .78rem;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+  }
+  .question h2 {
+    margin: 8px 0 16px;
+    font-size: 1.08rem;
+    font-weight: 600;
+    line-height: 1.45;
+  }
+  .options {
+    display: grid;
+    gap: 10px;
+  }
+  .option {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 14px 16px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--panel);
+    color: var(--text);
+    font: inherit;
+    font-size: .97rem;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color .15s ease, background .15s ease, transform .15s ease;
+  }
+  .option:hover:not(:disabled) {
+    border-color: var(--accent);
+    transform: translateY(-1px);
+  }
+  .option:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .option:disabled { cursor: default; }
+  .option:disabled:not(.correct):not(.wrong) { opacity: .48; }
+  .letter {
+    display: grid;
+    place-items: center;
+    flex: 0 0 30px;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: var(--num-bg);
+    color: var(--muted);
+    font-size: .82rem;
+    font-weight: 700;
+  }
+  .option.correct {
+    border-color: var(--good);
+    background: var(--good-bg);
+  }
+  .option.correct .letter {
+    background: var(--good);
+    color: #ffffff;
+  }
+  .option.wrong {
+    border-color: var(--bad);
+    background: var(--bad-bg);
+  }
+  .option.wrong .letter {
+    background: var(--bad);
+    color: #ffffff;
+  }
+  .hint {
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+  }
+  .hint summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--muted);
+    font-size: .88rem;
+    font-weight: 600;
+    cursor: pointer;
+    list-style: none;
+    user-select: none;
+  }
+  .hint summary::-webkit-details-marker { display: none; }
+  .hint summary::before {
+    content: "›";
+    display: inline-block;
+    font-size: 1.15rem;
+    line-height: 1;
+    transition: transform .18s ease;
+  }
+  .hint[open] summary::before { transform: rotate(90deg); }
+  .hint summary:hover { color: var(--text); }
+  .hint summary:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
+  .hint p {
+    margin: 10px 0 0;
+    padding: 12px 14px;
+    border: 1px dashed var(--border);
+    border-radius: 10px;
+    background: var(--panel-2);
+    color: var(--text);
+    font-size: .92rem;
+  }
+  .why {
+    margin-top: 14px;
+    padding: 14px 16px;
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--accent);
+    border-radius: 12px;
+    background: var(--panel-2);
+    font-size: .93rem;
+  }
+  .why.correct { border-left-color: var(--good); }
+  .why.wrong { border-left-color: var(--bad); }
+  .why p { margin: 6px 0 0; }
+  .why p + p { margin-top: 10px; }
+  .verdict { font-weight: 700; }
+  .verdict.correct { color: var(--good); }
+  .verdict.wrong { color: var(--bad); }
+  .final {
+    margin-top: 22px;
+    padding: 26px 22px;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: var(--card);
+    box-shadow: var(--shadow);
+    text-align: center;
+  }
+  .final-label {
+    margin: 0 0 6px;
+    color: var(--muted);
+    font-size: .78rem;
+    font-weight: 700;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+  }
+  .final-score {
+    margin: 0;
+    font-size: 2.2rem;
+    font-weight: 750;
+    letter-spacing: -0.03em;
+  }
+  .final-msg {
+    margin: 8px 0 18px;
+    color: var(--muted);
+  }
+  .restart {
+    padding: 11px 20px;
+    border: 1px solid var(--accent);
+    border-radius: 999px;
+    background: var(--accent);
+    color: var(--accent-text);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .restart:hover { filter: brightness(1.06); }
+  .restart:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+  }
+  .foot {
+    margin-top: 26px;
+    color: var(--muted);
+    font-size: .8rem;
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <p class="kicker">PHARM 126 · Review Quiz</p>
+    <h1 id="quizTitle">Quiz</h1>
+    <p class="sub">Click an answer for instant feedback. A wrong choice is explained alongside the correct answer.</p>
+  </header>
+
+  <div class="quiz-picker" id="quizPicker" hidden>
+    <label for="quizSelect">Quiz</label>
+    <select id="quizSelect"></select>
+  </div>
+
+  <section class="status" id="status" aria-label="Quiz progress">
+    <div class="pills" aria-live="polite">
+      <span class="pill">Answered <strong id="answered">0</strong> / <strong class="total">0</strong></span>
+      <span class="pill">Score <strong id="score">0</strong> / <strong class="total">0</strong></span>
+    </div>
+    <div class="bar" aria-hidden="true"><div id="barFill"></div></div>
+  </section>
+
+  <div id="quiz"></div>
+
+  <section class="final" id="final" aria-live="polite" hidden>
+    <p class="final-label">Final score</p>
+    <p class="final-score" id="finalScore">0 / 0</p>
+    <p class="final-msg" id="finalMsg"></p>
+    <button type="button" class="restart" id="restartBtn">Restart quiz</button>
+  </section>
+
+  <footer class="foot">Runs entirely in your browser · question bank: quiz-data.js · no plugins or external libraries.</footer>
+</main>
+
+<script src="quiz-data.js"></script>
+<script>
+  const bank = Array.isArray(window.QUIZ_BANK) ? window.QUIZ_BANK : [];
+  const quizEl = document.getElementById("quiz");
+  const quizTitleEl = document.getElementById("quizTitle");
+  const quizPickerEl = document.getElementById("quizPicker");
+  const quizSelectEl = document.getElementById("quizSelect");
+  const statusEl = document.getElementById("status");
+  const answeredEl = document.getElementById("answered");
+  const scoreEl = document.getElementById("score");
+  const barFillEl = document.getElementById("barFill");
+  const finalEl = document.getElementById("final");
+  const finalScoreEl = document.getElementById("finalScore");
+  const finalMsgEl = document.getElementById("finalMsg");
+
+  let activeIndex = bank.length - 1;
+  let questions = [];
+  const state = { answered: [], score: 0, count: 0 };
+
+  function esc(value) {
+    return String(value).replace(/[&<>"']/g, (ch) => ({
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;"
+    }[ch]));
+  }
+
+  function setupPicker() {
+    if (bank.length <= 1) return;
+    quizPickerEl.hidden = false;
+    quizSelectEl.innerHTML = bank.map((quiz, i) =>
+      `<option value="${i}">${esc(quiz.title || `Quiz ${i + 1}`)}</option>`
+    ).join("");
+    quizSelectEl.value = String(activeIndex);
+    quizSelectEl.addEventListener("change", () => {
+      activeIndex = Number(quizSelectEl.value);
+      activateQuiz();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+  }
+
+  function activateQuiz() {
+    const quiz = bank[activeIndex] || {};
+    questions = Array.isArray(quiz.questions) ? quiz.questions : [];
+    state.answered = Array(questions.length).fill(false);
+    state.score = 0;
+    state.count = 0;
+
+    quizTitleEl.textContent = quiz.title || "Quiz";
+    document.title = `${quiz.title || "Quiz"} — PHARM 126`;
+    document.querySelectorAll(".total").forEach((el) => {
+      el.textContent = questions.length;
+    });
+
+    finalEl.hidden = true;
+    renderQuiz();
+    updateStatus();
+  }
+
+  function renderQuiz() {
+    if (!questions.length) {
+      quizEl.innerHTML = '<section class="question"><h2>No questions in this quiz yet.</h2></section>';
+      return;
+    }
+
+    quizEl.innerHTML = questions.map((q, qi) => `
+      <section class="question">
+        <span class="qnum">Question ${qi + 1} of ${questions.length}</span>
+        <h2>${esc(q.q)}</h2>
+        <div class="options" role="group" aria-label="Answer choices for question ${qi + 1}">
+          ${q.options.map((opt, oi) => `
+            <button type="button" class="option" data-q="${qi}" data-i="${oi}">
+              <span class="letter" aria-hidden="true">${String.fromCharCode(65 + oi)}</span>
+              <span class="text">${esc(opt.text)}</span>
+            </button>
+          `).join("")}
+        </div>
+        ${q.hint ? `
+          <details class="hint">
+            <summary>Show hint</summary>
+            <p>${esc(q.hint)}</p>
+          </details>
+        ` : ""}
+        <div class="why" id="why-${qi}" hidden></div>
+      </section>
+    `).join("");
+  }
+
+  function updateStatus() {
+    answeredEl.textContent = state.count;
+    scoreEl.textContent = state.score;
+    const total = questions.length || 1;
+    barFillEl.style.width = `${(state.count / total) * 100}%`;
+  }
+
+  function answerQuestion(qi, oi) {
+    if (state.answered[qi]) return;
+    state.answered[qi] = true;
+    state.count += 1;
+
+    const question = questions[qi];
+    const selected = question.options[oi];
+    const correct = question.options[question.answer];
+    const isCorrect = oi === question.answer;
+    if (isCorrect) state.score += 1;
+
+    const buttons = quizEl.querySelectorAll(`.option[data-q="${qi}"]`);
+    buttons.forEach((button) => {
+      const choice = Number(button.dataset.i);
+      button.disabled = true;
+      if (choice === question.answer) button.classList.add("correct");
+      if (choice === oi && !isCorrect) button.classList.add("wrong");
+    });
+
+    const whyEl = document.getElementById(`why-${qi}`);
+    if (isCorrect) {
+      whyEl.innerHTML = `
+        <span class="verdict correct">Correct!</span>
+        <p><strong>${esc(correct.text)}:</strong> ${esc(correct.why || "No explanation provided.")}</p>
+      `;
+    } else {
+      whyEl.innerHTML = `
+        <span class="verdict wrong">Not quite — you chose ${esc(selected.text)}.</span>
+        <p><strong>${esc(selected.text)}:</strong> ${esc(selected.why || "No explanation provided.")}</p>
+        <p><strong>Correct answer — ${esc(correct.text)}:</strong> ${esc(correct.why || "No explanation provided.")}</p>
+      `;
+    }
+    whyEl.classList.add(isCorrect ? "correct" : "wrong");
+    whyEl.hidden = false;
+
+    updateStatus();
+    if (state.count === questions.length) showFinal();
+  }
+
+  function showFinal() {
+    const total = questions.length;
+    finalScoreEl.textContent = `${state.score} / ${total}`;
+
+    const pct = total ? state.score / total : 0;
+    let message = "Keep going — review the rationales above and try again.";
+    if (pct === 1) message = "Perfect — you've got this.";
+    else if (pct >= 0.8) message = "Excellent — almost perfect.";
+    else if (pct >= 0.6) message = "Good — a little review and you're there.";
+
+    finalMsgEl.textContent = message;
+    finalEl.hidden = false;
+    finalEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+
+  function restartQuiz() {
+    state.answered = Array(questions.length).fill(false);
+    state.score = 0;
+    state.count = 0;
+    finalEl.hidden = true;
+    renderQuiz();
+    updateStatus();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function showEmpty() {
+    statusEl.hidden = true;
+    quizTitleEl.textContent = "No quiz loaded";
+    document.title = "No quiz loaded — PHARM 126";
+    quizEl.innerHTML = '<section class="question"><h2>No quiz data found. Add a quiz to quiz-data.js.</h2></section>';
+  }
+
+  quizEl.addEventListener("click", (event) => {
+    const button = event.target.closest("button.option");
+    if (!button || button.disabled) return;
+    answerQuestion(Number(button.dataset.q), Number(button.dataset.i));
+  });
+
+  document.getElementById("restartBtn").addEventListener("click", restartQuiz);
+
+  if (!bank.length) {
+    showEmpty();
+  } else {
+    setupPicker();
+    activateQuiz();
+  }
+</script>
+</body>
+</html>
